@@ -169,7 +169,7 @@ def make_video(sha: str, doc: Doc, persona: Persona, settings: Settings,
             raise UserError("Video jodne mein dikkat aayi (ffmpeg)") from e
 
     result = Result(persona_key=key, persona_label=persona.display, video_path=str(final),
-                    badge=vp.badge, checklist=vp.checklist, one_line=doc.one_line,
+                    badge=vp.badge, checklist=vp.checklist, one_line=plan.doc_summary.strip() or doc.one_line,
                     timings=timings, total_seconds=round(time.perf_counter() - t0, 1))
     cache.save(pdir / "result.json", result)
     return result

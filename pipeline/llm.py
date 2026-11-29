@@ -35,7 +35,7 @@ def _mime(path: Path) -> str:
 _client = None
 
 
-def _gemini(prompt: str, image_path: Path | None, schema: type[T]) -> str:
+def _gemini(prompt: str, image_path: Path | None, schema: type[T], audio=None) -> str:
     global _client
     from google import genai
     from google.genai import errors, types
@@ -48,6 +48,8 @@ def _gemini(prompt: str, image_path: Path | None, schema: type[T]) -> str:
     contents = []
     if image_path:
         contents.append(types.Part.from_bytes(data=Path(image_path).read_bytes(), mime_type=_mime(Path(image_path))))
+    if audio:  # (bytes, mime) — spoken question
+        contents.append(types.Part.from_bytes(data=audio[0], mime_type=audio[1]))
     contents.append(prompt)
     config = types.GenerateContentConfig(
         response_mime_type="application/json", response_schema=schema, temperature=0.2)
@@ -79,7 +81,9 @@ def _gemini(prompt: str, image_path: Path | None, schema: type[T]) -> str:
     raise QuotaError(f"Gemini busy after retries: {last}")
 
 
-def _ollama(prompt: str, image_path: Path | None, schema: type[T]) -> str:
+def _ollama(prompt: str, image_path: Path | None, schema: type[T], audio=None) -> str:
+    if audio:
+        raise BackendUnavailable("Ollama cannot hear audio")
     try:
         import ollama
         msg = {"role": "user", "content": prompt}
@@ -102,14 +106,14 @@ def ollama_available() -> bool:
 
 
 def llm(prompt: str, image_path: Path | None = None, schema: type[T] = BaseModel,
-        backend: str = "gemini") -> T:
+        backend: str = "gemini", audio: tuple[bytes, str] | None = None) -> T:
     call = _ollama if backend == "ollama" else _gemini
-    text = call(prompt, image_path, schema)
+    text = call(prompt, image_path, schema, audio)
     try:
         return schema.model_validate_json(text)
     except ValidationError as e:
         log.warning("invalid JSON from %s (%s); retrying once", backend, e.errors()[:2])
-    text = call(prompt + RETRY_SUFFIX, image_path, schema)
+    text = call(prompt + RETRY_SUFFIX, image_path, schema, audio)
     try:
         return schema.model_validate_json(text)
     except ValidationError as e:

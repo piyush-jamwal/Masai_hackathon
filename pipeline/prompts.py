@@ -44,6 +44,8 @@ For each scene:
 - source_quote: copy EXACTLY one line from ALLOWED QUOTES that supports this scene (scene 1: use the title/subject quote)
 
 Never add any fact that is not in the document JSON. Examples may only explain meaning, never add facts.
+Also return doc_summary: one short line saying what this document is, in the person's language and on-screen script.
+Also return checklist: one item per action in the document JSON, with the same id and "what" rewritten simply in the person's language and on-screen script (keep dates and amounts exactly).
 Also return disclaimer_text: "This is not advice. Please confirm with {who}." in the person's language and narration script.
 Return JSON only."""
 

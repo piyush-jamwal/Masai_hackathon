@@ -97,3 +97,12 @@ def test_length_cap_drops_optional():
 def test_found_ids_lists_masked_forms():
     assert found_ids("A/c 501002345678912, Aadhaar 1234 5678 9012, PAN ABCDE1234F") == [
         "XXXX XXXX 9012", "XXXXXXXXXXX8912", "XXXXXX234F"]
+
+
+def test_checklist_uses_persona_language_by_action_id():
+    from pipeline.models import PlanItem
+    plan = Plan(scenes=[sc("Dear Customer, your KYC is due."), sc("Please update your KYC by 15 December 2026.")],
+                disclaimer_text="x", checklist=[PlanItem(id="a1", what="केवाईसी अपडेट करें")])
+    vp = verify(DOC, plan, date(2026, 11, 28), "hi")
+    assert vp.checklist[0].what == "केवाईसी अपडेट करें"
+    assert vp.checklist[1].what == "Bring docs"  # no local text → English fallback

@@ -39,12 +39,20 @@ Then wifi off + Advanced → DEMO_MODE: the demo docs still play (< 3 s).
 
 🧒 Bachcha · 🎓 College student · 👵 Dadi/Dada · 👨‍🌾 Kisan · 💼 Working professional · 👩 Aai (Marathi) · **😎 Gen Z** (Hinglish, slang, dark neon look) · ✏️ Apna banao (custom: age, education, 12 languages, voice).
 
+## For elders, other languages, questions
+
+- **🌐 Page language** (top right): Hinglish, हिंदी, English, मराठी.
+- **👵 Bade akshar**: large text, big buttons, one simple column, video autoplays, answers are read aloud.
+- **💬 Chat**: type, tap a ready question, or 🎤 speak. Every answer shows the exact document line it came from;
+  if the document doesn't say it, the app says so and tells you whom to ask.
+
 ## What is AI and what is not
 
 | AI (Gemini) | Plain code |
 |---|---|
 | Reading the photo (transcribe, facts, actions) | Faithfulness check (quote must exist in document) |
 | Writing scenes for a persona | ID masking (Aadhaar / account / PAN) |
+| Answering chat questions (incl. spoken) | Chat answer shown only if its quote is in the document |
 | | Deadline countdown, ₹ formatting, disclaimer scene |
 | | Speech rate, font size, voice, reading level per persona |
 | | Caching, length cap, error handling |

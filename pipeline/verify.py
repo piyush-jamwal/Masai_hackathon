@@ -195,11 +195,12 @@ def verify(doc: Doc, plan: Plan, today: date, lang: str) -> VerifiedPlan:
                                   narration_tts=plan.disclaimer_text.strip(),
                                   source_quote="—", is_disclaimer=True))
 
+    local = {i.id: i.what for i in plan.checklist if i.what.strip()}
     checklist = []
     for a in doc.actions:
         d = parse_iso(a.deadline)
         checklist.append(ChecklistItem(
-            what=mask_ids(a.what), amount=format_amount(a.amount),
+            what=mask_ids(local.get(a.id) or a.what), amount=format_amount(a.amount),
             deadline=a.deadline, deadline_badge=deadline_badge(d, today, lang) if d else None,
         ))
     return VerifiedPlan(scenes=kept, total_scenes=total, kept_scenes=n,

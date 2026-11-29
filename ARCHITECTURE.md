@@ -101,3 +101,29 @@ Visual: same template with a `theme` flag → bold dark/neon variant (dark bg, h
 4. llm, read, plan, cache, run orchestrator → **commit**
 5. demo docs, Streamlit UI (cards, compare, status timings, checklist) → **commit**
 6. pregen script, README, test checklist pass → **commit**
+
+## 8. Added after v1 (user requests)
+
+### 8.1 Page language
+`pipeline/ui_text.py`: plain lookup tables for Hinglish / हिंदी / English / मराठी (labels, buttons, errors,
+quick questions). Pipeline messages are written in Hinglish and translated for display by `tr()` (phrase table).
+Selector sits top-right; it changes only the page, not the persona's video language.
+
+### 8.2 Elder mode ("👵 Bade akshar")
+CSS-only switch: ~1.4× text, 4.6 rem primary button, bigger checkboxes, warm high-contrast background.
+Layout collapses to one column; compare, Advanced and step timings are hidden; persona defaults to Dadi;
+the video autoplays after it's made; chat answers are spoken at the elder rate (-20 %).
+
+### 8.3 Chatbox (`pipeline/chat.py`)
+```
+question (typed / quick button / 🎤 spoken) ──► llm(CHAT_PROMPT + full_text [+ audio]) ──► AIAnswer
+        AIAnswer.source_quote in full_text?  (plain code: verify.quote_in_text)
+           yes → show answer + "📄 document says: …" + ✅ verified, ID-masked
+           no  → fixed localised text: "not in the document — ask {bank/doctor/…}"
+        ──► edge-tts audio (autoplay) ──► cache/{sha}/chat/{hash}.json + mp3
+```
+Spoken questions go to Gemini as audio (no separate speech-to-text). Demo mode answers cached questions only.
+
+### 8.4 Localised checklist
+PLAN also returns `doc_summary` and `checklist[{id, what}]` in the persona's language. Plain code maps them
+to the verified actions by `id` (unknown ids ignored, English fallback); deadlines/amounts still come from code.

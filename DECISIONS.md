@@ -26,3 +26,9 @@
 - READ prompt: facts[0] must be the title/subject line; PLAN prompt gets a numbered ALLOWED QUOTES list. Before this, scene 1 quoted the AI's own one_line summary and was (correctly) dropped by the faithfulness check.
 - On-screen text uses digits for dates/amounts; only narration spells numbers out.
 - ID masking is shown in the UI ("🔒 … masked", plain-code regex over full_text) because the AI rarely quotes the account line, so the video alone wouldn't show it.
+- UI translation was out of scope in the spec; added on user request (Hinglish, Hindi, English, Marathi) as plain tables.
+- Elder mode is CSS + layout only; no separate page. It hides compare/Advanced so an elder sees 3 steps and a chat.
+- Chat trusts nothing unverified: if the AI's quote is not in full_text, the AI text is discarded and a fixed "ask the bank/doctor" message is shown.
+- Chat language = page language (not persona A's), because the person typing is reading the page.
+- Spoken questions: Streamlit `chat_input(accept_audio=True)` → WAV bytes straight to Gemini.
+- Checklist + one-line summary are localised by the PLAN call (mapped by action id in plain code), so Dadi's checklist is in Hindi.

@@ -39,9 +39,16 @@ class Scene(BaseModel):
     source_quote: str
 
 
+class PlanItem(BaseModel):
+    id: str                    # action id from Doc
+    what: str                  # the action, in the persona's language (on-screen script)
+
+
 class Plan(BaseModel):
     scenes: list[Scene]
     disclaimer_text: str
+    doc_summary: str = ""      # what this document is, persona language (UI only)
+    checklist: list[PlanItem] = Field(default_factory=list)  # actions, persona language (UI only)
 
 
 # ---- internal (not sent to the AI) ----
