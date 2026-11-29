@@ -9,12 +9,13 @@ from pathlib import Path
 import streamlit as st
 
 from pipeline import cache
-from pipeline.chat import ChatAnswer, ask
+from pipeline.chat import ChatSession, ask, delete_session, load_sessions, save_session
 from pipeline.config import CACHE_DIR, DEMO_DIR, Settings, log
 from pipeline.llm import BackendUnavailable, LLMError, QuotaError
-from pipeline.personas import DEFAULT_A, DEFAULT_B, EDUCATIONS, LANGUAGES, PRESETS, Persona, derive
+from pipeline.personas import (DEFAULT_A, DEFAULT_B, EDUCATIONS, LANGUAGE_NATIVE, LANGUAGES, PERSONA_LABELS,
+                                PRESETS, Persona, derive, localize)
 from pipeline.run import PHOTO_HINT, UserError, run
-from pipeline.ui_text import CHAT_LANGUAGE, QUICK_QUESTIONS, UI_LANGS, t, tr
+from pipeline.ui_text import CHAT_LANGUAGE, QUICK_QUESTIONS, UI_LANGS, VIDEO_LANGUAGE, t, tr
 from pipeline.verify import found_ids
 
 st.set_page_config(page_title="Samjhao", page_icon="📄", layout="wide")
@@ -86,7 +87,7 @@ def persona_cards(slot: str, default: str) -> Persona:
     ncol = 2 if elder else 4
     cols = st.columns(ncol)
     for i, pid in enumerate(CARD_IDS):
-        label = PRESETS[pid].display if pid in PRESETS else t("custom", L)
+        label = (f"{PRESETS[pid].emoji} {PERSONA_LABELS[pid][L]}") if pid in PRESETS else t("custom", L)
         selected = st.session_state[key] == pid
         if cols[i % ncol].button(label, key=f"card_{slot}_{pid}", use_container_width=True,
                                  type="primary" if selected else "secondary"):
@@ -94,15 +95,17 @@ def persona_cards(slot: str, default: str) -> Persona:
             st.rerun()
     pid = st.session_state[key]
     if pid != "custom":
-        p = PRESETS[pid]
-        st.caption(f"{p.age} {t('years', L)} · {p.education} · {p.language} · {t('voice_speed', L)} {p.rate}")
+        p = localize(PRESETS[pid], VIDEO_LANGUAGE[L], L)  # page language decides the video language
+        st.caption(f"{p.age} {t('years', L)} · {p.education} · {LANGUAGE_NATIVE[p.language]} · "
+                   f"{t('voice_speed', L)} {p.rate}")
         return p
     with st.container(border=True):
         c1, c2 = st.columns(2)
         label = c1.text_input(t("f_name", L), "Custom", key=f"c_label_{slot}")
         age = c2.slider(t("f_age", L), 6, 90, 40, key=f"c_age_{slot}")
         edu = c1.selectbox(t("f_edu", L), EDUCATIONS, index=2, key=f"c_edu_{slot}")
-        lang = c2.selectbox(t("f_lang", L), LANGUAGES, key=f"c_lang_{slot}")
+        lang = c2.selectbox(t("f_lang", L), LANGUAGES, key=f"c_lang_{slot}",
+                            index=LANGUAGES.index(VIDEO_LANGUAGE[L]), format_func=lambda x: LANGUAGE_NATIVE[x])
         gender = st.radio(t("f_voice", L), [t("female", L), t("male", L)], horizontal=True, key=f"c_voice_{slot}")
     return derive(label, age, edu, lang, "F" if gender == t("female", L) else "M")
 
@@ -134,19 +137,20 @@ with left:
     st.markdown(f"#### {t('step_doc', L)}")
     opts = [t("src_demo", L), t("src_upload", L)]
     src_mode = st.radio("src", opts, horizontal=True, label_visibility="collapsed")
-    src_path = None
+    src_path, doc_name = None, ""
     if src_mode == opts[1]:
         up = st.file_uploader(t("uploader", L), type=["jpg", "jpeg", "png", "heic", "heif", "pdf", "webp"])
         if up:
-            src_path = save_upload(up)
+            src_path, doc_name = save_upload(up), f"📎 {up.name}"
     else:
-        name = st.selectbox(t("src_demo", L), list(DEMO_DOCS), label_visibility="collapsed")
-        src_path = DEMO_DIR / DEMO_DOCS[name]
+        doc_name = st.selectbox(t("src_demo", L), list(DEMO_DOCS), label_visibility="collapsed")
+        src_path = DEMO_DIR / DEMO_DOCS[doc_name]
     if src_path and src_path.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
         with st.expander(t("view_doc", L)):
             st.image(str(src_path), use_container_width=True)
 
     st.markdown(f"#### {t('step_who', L)}")
+    st.info(t("video_lang", L, name=LANGUAGE_NATIVE[VIDEO_LANGUAGE[L]]), icon="🌐")
     persona_a = persona_cards("a", DEFAULT_A)
 
     persona_b = None
@@ -218,7 +222,8 @@ if go and src_path:
     st.session_state.pop("output", None)
     with right:
         out, elapsed = run_with_progress(src_path, personas, settings)
-    st.session_state["output"] = {**out, "elapsed": elapsed, "src": str(src_path), "fresh": True}
+    st.session_state["output"] = {**out, "elapsed": elapsed, "src": str(src_path), "fresh": True,
+                                  "doc_name": doc_name}
 
 
 # ---------------- output ----------------
@@ -254,64 +259,122 @@ def show_result(r, elapsed: float, narrow: bool, autoplay: bool):
                            key=f"dl_{r.persona_key}", use_container_width=True)
 
 
-def chat_box(src: Path, doc):
-    """Ask questions about the document; answers are checked against the document by plain code."""
-    sha = cache.file_sha(src)
-    history: list[ChatAnswer] = st.session_state.setdefault("chat", {}).setdefault(sha, [])
-    chat_persona = derive("Chat", 68 if elder else 30, "Class 5" if elder else "Class 10",
-                          CHAT_LANGUAGE[L], "F")
+def _render_turns(turns, new_answer):
+    def one(turn):
+        with st.chat_message("user", avatar="🙋"):
+            st.markdown((f"{t('you_said', L)}: " if turn.spoken else "") + turn.question)
+        with st.chat_message("assistant", avatar="📄"):
+            st.markdown(turn.answer)
+            if turn.verified and turn.quote:
+                st.markdown(f"<div class='quote'>{t('doc_says', L)}: “{_esc(turn.quote)}”</div>",
+                            unsafe_allow_html=True)
+                st.caption(t("chat_verified", L))
+            if turn.audio_path and Path(turn.audio_path).exists():
+                st.audio(turn.audio_path, autoplay=turn is new_answer)
+
+    keep = 4 if elder else 6
+    if len(turns) > keep:
+        with st.expander(f"{t('older', L)} ({len(turns) - keep})"):
+            for turn in turns[:-keep]:
+                one(turn)
+    for turn in turns[-keep:]:
+        one(turn)
+
+
+def chat_panel(current: dict | None):
+    """Chat section: history of conversations (left) + the selected conversation (right).
+
+    current = {"sha", "doc", "doc_name"} for the document on screen, or None before any video.
+    Only the current document can take new questions; older chats are read-only.
+    """
+    sessions = load_sessions()
+    cur_sha = current["sha"] if current else None
+    order = ([cur_sha] if cur_sha else []) + \
+        [k for k in sorted(sessions, key=lambda k: sessions[k].updated, reverse=True) if k != cur_sha]
+    if st.session_state.get("chat_sel") not in order:
+        st.session_state["chat_sel"] = order[0] if order else None
 
     st.divider()
-    st.markdown(f"#### {t('chat_title', L)}")
-    st.caption(t("chat_help", L))
-    log_box = st.container()
+    with st.container(border=True):
+        st.markdown(f"### {t('chat_title', L)}")
+        st.caption(t("chat_help", L))
+        if elder:
+            hist_col, conv_col = st.expander(t("chat_history", L)), st.container()
+        else:
+            hist_col, conv_col = st.columns([1, 3], gap="medium")
 
-    qcols = st.columns(2 if elder else 4)
-    picked = None
-    for i, q in enumerate(QUICK_QUESTIONS[L]):
-        if qcols[i % len(qcols)].button(q, key=f"quick_{i}", use_container_width=True):
-            picked = q
-    typed = st.chat_input(t("chat_placeholder", L), accept_audio=True, key="chat_in")
+        with hist_col:
+            if not elder:
+                st.markdown(f"**{t('chat_history', L)}**")
+            if not order:
+                st.caption(t("chat_none", L))
+            for k in order:
+                sess = sessions.get(k)
+                name = sess.doc_name if sess else current["doc_name"]
+                n = len(sess.turns) if sess else 0
+                tag = f" · ⭐ {t('this_doc', L)}" if k == cur_sha else ""
+                when = f" · {sess.updated[5:].replace('T', ' ')}" if sess and k != cur_sha else ""
+                if st.button(f"{name} — {n} {t('questions', L)}{tag}{when}", key=f"sess_{k}",
+                             use_container_width=True,
+                             type="primary" if k == st.session_state["chat_sel"] else "secondary"):
+                    st.session_state["chat_sel"] = k
+                    st.rerun()
 
-    question, audio = picked, None
-    if typed is not None:
-        question = (typed.text or "").strip() or None
-        if typed.audio is not None:
-            audio = (typed.audio.getvalue(), getattr(typed.audio, "type", None) or "audio/wav")
-            question = question if not audio else None
+        with conv_col:
+            sel = st.session_state["chat_sel"]
+            if sel is None:
+                st.info(t("make_first", L))
+                return
+            session = sessions.get(sel) or ChatSession(sha=sel, doc_name=current["doc_name"], updated="")
+            st.markdown(f"**📄 {session.doc_name}**")
+            msgs = st.container()
+            new_answer = None
 
-    new_answer = None
-    if question or audio:
-        with log_box, st.spinner(t("chat_thinking", L)):
-            try:
-                s = current_settings()
-                new_answer = ask(sha, doc, chat_persona, L, history, question=question, audio=audio,
-                                 backend=s.ai_backend, demo_mode=s.demo_mode)
-                history.append(new_answer)
-            except (QuotaError, BackendUnavailable, LLMError) as e:
-                log.warning("chat failed: %s", e)
-                msg = str(e) if "Demo" in str(e) or "डेमो" in str(e) else \
-                    "Cloud limit — abhi AI available nahi. Demo documents cache se chalenge."
-                st.warning(tr(msg, L))
-            except Exception as e:
-                log.error("chat crash: %s\n%s", e, traceback.format_exc())
-                st.warning(tr("Kuch gadbad ho gayi — dobara try karein", L))
+            if sel == cur_sha:
+                st.caption(t("quick", L))
+                qcols = st.columns(2 if elder else 4)
+                picked = None
+                for i, q in enumerate(QUICK_QUESTIONS[L]):
+                    if qcols[i % len(qcols)].button(q, key=f"quick_{i}", use_container_width=True):
+                        picked = q
+                typed = st.chat_input(t("chat_placeholder", L), accept_audio=True, key="chat_in")
+                question, audio = picked, None
+                if typed is not None:
+                    question = (typed.text or "").strip() or None
+                    if typed.audio is not None:
+                        audio = (typed.audio.getvalue(), getattr(typed.audio, "type", None) or "audio/wav")
+                        question = None
+                if question or audio:
+                    chat_persona = derive("Chat", 68 if elder else 30, "Class 5" if elder else "Class 10",
+                                          CHAT_LANGUAGE[L], "F")
+                    with msgs, st.spinner(t("chat_thinking", L)):
+                        try:
+                            s = current_settings()
+                            new_answer = ask(sel, current["doc"], chat_persona, L, session.turns,
+                                             question=question, audio=audio,
+                                             backend=s.ai_backend, demo_mode=s.demo_mode)
+                            session.turns.append(new_answer)
+                            session.doc_name = current["doc_name"] or session.doc_name
+                            save_session(session)
+                        except (QuotaError, BackendUnavailable, LLMError) as e:
+                            log.warning("chat failed: %s", e)
+                            msg = str(e) if ("Demo" in str(e) or "डेमो" in str(e)) else \
+                                "Cloud limit — abhi AI available nahi. Demo documents cache se chalenge."
+                            st.warning(tr(msg, L))
+                        except Exception as e:
+                            log.error("chat crash: %s\n%s", e, traceback.format_exc())
+                            st.warning(tr("Kuch gadbad ho gayi — dobara try karein", L))
+            else:
+                st.info(t("readonly", L))
 
-    with log_box:
-        for turn in history:
-            with st.chat_message("user", avatar="🙋"):
-                st.markdown((f"{t('you_said', L)}: " if turn.spoken else "") + turn.question)
-            with st.chat_message("assistant", avatar="📄"):
-                st.markdown(turn.answer)
-                if turn.verified and turn.quote:
-                    st.markdown(f"<div class='quote'>{t('doc_says', L)}: “{_esc(turn.quote)}”</div>",
-                                unsafe_allow_html=True)
-                    st.caption(t("chat_verified", L))
-                if turn.audio_path and Path(turn.audio_path).exists():
-                    st.audio(turn.audio_path, autoplay=turn is new_answer)
-    if history and st.button(t("clear_chat", L), key="clear_chat"):
-        st.session_state["chat"][sha] = []
-        st.rerun()
+            with msgs:
+                if session.turns:
+                    _render_turns(session.turns, new_answer)
+                else:
+                    st.caption(t("chat_empty", L))
+            if session.turns and st.button(f"🗑️ {t('clear_chat', L)}", key="clear_chat"):
+                delete_session(sel)
+                st.rerun()
 
 
 def _esc(s: str) -> str:
@@ -336,7 +399,10 @@ with right:
             st.error(msg)
     else:
         doc, results, _ = o["value"]
-        autoplay = o.pop("fresh", False) and elder
+        fresh = o.pop("fresh", False)
+        autoplay = fresh and elder
+        if fresh:  # open the chat of the document just explained
+            st.session_state["chat_sel"] = cache.file_sha(Path(o["src"]))
         ids = found_ids(doc.full_text)
         if ids:
             st.caption(f"{t('masked', L)}: " + ", ".join(ids))
@@ -347,4 +413,9 @@ with right:
             for c, r in zip(cols, results):
                 with c:
                     show_result(r, o["elapsed"], narrow=True, autoplay=False)
-        chat_box(Path(o["src"]), doc)
+
+_o = st.session_state.get("output")
+_cur = None
+if _o and "value" in _o:
+    _cur = {"sha": cache.file_sha(Path(_o["src"])), "doc": _o["value"][0], "doc_name": _o.get("doc_name", "")}
+chat_panel(_cur)

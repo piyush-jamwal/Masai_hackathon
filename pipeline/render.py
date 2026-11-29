@@ -19,7 +19,7 @@ def scene_html(scene: VerifiedScene, idx: int, total: int, persona: Persona) -> 
     badge = f'<div class="badge">{e(scene.deadline_badge)}</div>' if scene.deadline_badge else ""
     progress = "".join(f'<i class="{"on" if i <= idx else ""}"></i>' for i in range(1, total + 1))
     return TEMPLATE.substitute(
-        lang="hi" if persona.screen_script == "Devanagari" else "en",
+        lang={"Devanagari": "hi", "Kannada": "kn"}.get(persona.screen_script, "en"),
         fonts=FONTS_DIR.as_uri(),
         scale=persona.font_scale,
         theme=persona.theme,

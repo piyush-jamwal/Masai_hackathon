@@ -127,3 +127,8 @@ Spoken questions go to Gemini as audio (no separate speech-to-text). Demo mode a
 ### 8.4 Localised checklist
 PLAN also returns `doc_summary` and `checklist[{id, what}]` in the persona's language. Plain code maps them
 to the verified actions by `id` (unknown ids ignored, English fallback); deadlines/amounts still come from code.
+
+### 8.5 Language model of the app (v3)
+Page language → video language → chat language. Persona → age, education, tone, speech rate, font scale.
+`personas.localize(preset, language, ui)` does the swap in plain code; Kannada/Marathi/Hindi/Hinglish/English
+all render with bundled Noto fonts. Chat conversations persist per document in `cache/chat_sessions.json`.

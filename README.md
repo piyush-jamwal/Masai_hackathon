@@ -27,7 +27,7 @@ Get a free key at https://aistudio.google.com/apikey. `GEMINI_MODEL` defaults to
 
 ```bash
 .venv/bin/python -m pytest -q             # plain-code rules (faithfulness, masking, deadlines)
-.venv/bin/python scripts/pregen.py        # caches 3 demo docs × kid, dadi, student, kisan, genz
+.venv/bin/python scripts/pregen.py        # caches 3 demo docs × 5 languages × kid, dadi, genz (45 videos)
 ```
 
 Then wifi off + Advanced → DEMO_MODE: the demo docs still play (< 3 s).
@@ -41,9 +41,10 @@ Then wifi off + Advanced → DEMO_MODE: the demo docs still play (< 3 s).
 
 ## For elders, other languages, questions
 
-- **🌐 Page language** (top right): Hinglish, हिंदी, English, मराठी.
+- **🌐 Page language** (top right): Hinglish, हिंदी, English, मराठी, ಕನ್ನಡ. It also sets the **video language**
+  (persona = age/education/tone; page = language).
 - **👵 Bade akshar**: large text, big buttons, one simple column, video autoplays, answers are read aloud.
-- **💬 Chat**: type, tap a ready question, or 🎤 speak. Every answer shows the exact document line it came from;
+- **💬 Chat** (own panel, with 📜 history per document, saved across restarts): type, tap a ready question, or 🎤 speak. Every answer shows the exact document line it came from;
   if the document doesn't say it, the app says so and tells you whom to ask.
 
 ## What is AI and what is not

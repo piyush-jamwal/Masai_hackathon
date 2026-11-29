@@ -32,3 +32,9 @@
 - Chat language = page language (not persona A's), because the person typing is reading the page.
 - Spoken questions: Streamlit `chat_input(accept_audio=True)` → WAV bytes straight to Gemini.
 - Checklist + one-line summary are localised by the PLAN call (mapped by action id in plain code), so Dadi's checklist is in Hindi.
+- **Page language now decides the video language** (user request). Presets keep age/education/tone/rate; `localize()` swaps language, voice (same gender) and address form. Cache key: `kid` for the preset's own language, else `kid_kannada` etc. Custom personas keep their own language picker (defaults to the page language).
+- Preset "Aai (Marathi)" became "Amma / Aai" (a 60-year-old mother), since language now comes from the page.
+- Persona card labels are translated per page language (`PERSONA_LABELS`).
+- Kannada added (page, video, chat, deadline badge "N ದಿನ ಬಾಕಿ"); Marathi badges added too.
+- Chat history: one conversation per document, saved in `cache/chat_sessions.json`; history list on the left, conversation on the right; older chats are read-only; last 6 turns shown, older ones in an expander.
+- `pregen.py` now caches 3 docs × {Hinglish, Hindi, English, Kannada, Marathi} × {kid, dadi, genz} = 45 videos.

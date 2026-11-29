@@ -4,6 +4,7 @@ Rule: an answer is shown only if its source_quote is really in the document's fu
 Otherwise a fixed "not in the document — ask {who}" message is shown (no AI text).
 """
 import hashlib
+import json
 from datetime import date
 
 from pydantic import BaseModel
@@ -116,3 +117,44 @@ def ask(sha: str, doc: Doc, persona: Persona, lang: str, turns: list[ChatAnswer]
     log.info("chat q=%r verified=%s", out.question[:80], verified)
     return out
 
+
+
+# ---------------- chat history (one conversation per document, saved on disk) ----------------
+
+class ChatSession(BaseModel):
+    sha: str
+    doc_name: str
+    updated: str               # ISO datetime
+    turns: list[ChatAnswer] = []
+
+
+_SESSIONS = cache.CACHE_DIR / "chat_sessions.json"
+
+
+def load_sessions() -> dict[str, ChatSession]:
+    if not _SESSIONS.exists():
+        return {}
+    try:
+        raw = json.loads(_SESSIONS.read_text(encoding="utf-8"))
+        return {k: ChatSession.model_validate(v) for k, v in raw.items()}
+    except Exception as e:
+        log.warning("chat history unreadable: %s", e)
+        return {}
+
+
+def save_session(session: ChatSession):
+    from datetime import datetime
+    sessions = load_sessions()
+    session.updated = datetime.now().isoformat(timespec="minutes")
+    sessions[session.sha] = session
+    tmp = _SESSIONS.with_suffix(".tmp")
+    tmp.write_text(json.dumps({k: v.model_dump() for k, v in sessions.items()}, ensure_ascii=False, indent=1),
+                   encoding="utf-8")
+    tmp.replace(_SESSIONS)
+
+
+def delete_session(sha: str):
+    sessions = load_sessions()
+    if sessions.pop(sha, None) is not None:
+        _SESSIONS.write_text(json.dumps({k: v.model_dump() for k, v in sessions.items()}, ensure_ascii=False,
+                                        indent=1), encoding="utf-8")

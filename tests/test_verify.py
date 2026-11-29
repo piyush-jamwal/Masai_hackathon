@@ -106,3 +106,17 @@ def test_checklist_uses_persona_language_by_action_id():
     vp = verify(DOC, plan, date(2026, 11, 28), "hi")
     assert vp.checklist[0].what == "केवाईसी अपडेट करें"
     assert vp.checklist[1].what == "Bring docs"  # no local text → English fallback
+
+
+def test_deadline_badge_kannada_marathi():
+    today = date(2026, 11, 28)
+    assert deadline_badge(date(2026, 12, 15), today, "kn") == "⏰ 15 Dec · 17 ದಿನ ಬಾಕಿ"
+    assert deadline_badge(date(2026, 12, 15), today, "mr") == "⏰ 15 Dec · 17 दिवस बाकी"
+
+
+def test_localize_changes_language_voice_and_cache_key():
+    from pipeline.personas import PRESETS, localize
+    kid_kn = localize(PRESETS["kid"], "Kannada", "kn")
+    assert kid_kn.voice == "kn-IN-SapnaNeural" and kid_kn.label == "ಮಗು" and kid_kn.key() == "kid_kannada"
+    dadi_hi = localize(PRESETS["dadi"], "Hindi", "en")
+    assert dadi_hi.key() == "dadi" and dadi_hi.label == "Grandparent" and dadi_hi.rate == "-20%"

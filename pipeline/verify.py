@@ -101,13 +101,15 @@ def parse_iso(s: str | None) -> date | None:
 
 
 def deadline_badge(deadline: date, today: date, lang: str) -> str:
-    """lang: 'hi' | 'hinglish' | 'en' | 'other'."""
+    """lang: 'hi' | 'hinglish' | 'en' | 'mr' | 'kn' | 'other'."""
     days = (deadline - today).days
     d = f"{deadline.day} {_MONTHS[deadline.month - 1]}"
     words = {
         "hinglish": ("aaj aakhri din", "deadline nikal gayi", "{n} din baaki"),
         "hi": ("आज आख़िरी दिन", "समय-सीमा निकल गई", "{n} दिन बाक़ी"),
         "en": ("last day today", "deadline passed", "{n} days left"),
+        "mr": ("आज शेवटचा दिवस", "मुदत संपली", "{n} दिवस बाकी"),
+        "kn": ("ಇಂದು ಕೊನೆಯ ದಿನ", "ಗಡುವು ಮುಗಿದಿದೆ", "{n} ದಿನ ಬಾಕಿ"),
     }
     if lang not in words:
         return f"⏰ {d}"

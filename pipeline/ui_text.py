@@ -151,3 +151,80 @@ def tr(msg: str, lang: str) -> str:
         if src in msg and lang in dst:
             msg = msg.replace(src, dst[lang])
     return msg
+
+
+# ---------------- Kannada (ಕನ್ನಡ) + strings added later ----------------
+
+UI_LANGS["ಕನ್ನಡ"] = "kn"
+CHAT_LANGUAGE["kn"] = "Kannada"
+VIDEO_LANGUAGE = CHAT_LANGUAGE  # page language decides the video language too
+
+_KN = {
+    "title": "ಸಮಝಾವೋ — ಯಾವುದೇ ದಾಖಲೆ, ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ, ನಿಮ್ಮ ಮಟ್ಟದಲ್ಲಿ",
+    "subtitle": "AI ಓದುತ್ತದೆ ಮತ್ತು ವಿವರಿಸುತ್ತದೆ ಅಷ್ಟೆ. ಸತ್ಯ ಪರಿಶೀಲನೆ, ID ಮರೆಮಾಚುವಿಕೆ, ಗಡುವುಗಳು — ಎಲ್ಲವೂ ಸರಳ ನಿಯಮಗಳಿಂದ.",
+    "ui_lang": "🌐 ಪುಟದ ಭಾಷೆ", "elder": "👵 ದೊಡ್ಡ ಅಕ್ಷರ (ಹಿರಿಯರಿಗಾಗಿ)",
+    "step_doc": "1. ದಾಖಲೆ", "src_demo": "ಮಾದರಿ ದಾಖಲೆ", "src_upload": "ಫೋಟೋ ಹಾಕಿ", "uploader": "ಫೋಟೋ ಅಥವಾ PDF",
+    "view_doc": "ದಾಖಲೆ ನೋಡಿ", "step_who": "2. ಯಾರಿಗಾಗಿ?", "custom": "✏️ ನಿಮ್ಮದೇ ಮಾಡಿ", "years": "ವರ್ಷ",
+    "voice_speed": "ಧ್ವನಿ", "f_name": "ಹೆಸರು", "f_age": "ವಯಸ್ಸು", "f_edu": "ಶಿಕ್ಷಣ", "f_lang": "ಭಾಷೆ",
+    "f_voice": "ಧ್ವನಿ", "female": "ಮಹಿಳೆ", "male": "ಪುರುಷ",
+    "compare": "⚖️ ಹೋಲಿಕೆ — ಇಬ್ಬರಿಗೆ ಎರಡು ವಿಡಿಯೋ", "persona_b": "ಎರಡನೇ ವ್ಯಕ್ತಿ", "advanced": "⚙️ ಸುಧಾರಿತ",
+    "demo_mode": "DEMO_MODE (cache ಮಾತ್ರ, ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ)", "make": "🎬 ವಿಡಿಯೋ ಮಾಡಿ",
+    "making": "ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ…", "stopped": "ನಿಂತಿದೆ", "ready": "ವಿಡಿಯೋ {s} ಸೆಕೆಂಡಿನಲ್ಲಿ ಸಿದ್ಧ",
+    "cache": "cache ನಿಂದ", "fresh": "ಹೊಸದು",
+    "start_hint": "ದಾಖಲೆ ಆರಿಸಿ, ವ್ಯಕ್ತಿಯನ್ನು ಆರಿಸಿ, ಮತ್ತು **ವಿಡಿಯೋ ಮಾಡಿ** ಒತ್ತಿ.",
+    "document": "ದಾಖಲೆ", "masked": "🔒 ID ಸಂಖ್ಯೆಗಳನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ (ವಿಡಿಯೋದಲ್ಲಿ ಪೂರ್ಣ ಸಂಖ್ಯೆ ಎಂದೂ ಇಲ್ಲ)",
+    "todo": "✅ ಏನು ಮಾಡಬೇಕು", "no_todo": "ಈ ದಾಖಲೆಯಲ್ಲಿ ಯಾವುದೇ ಕೆಲಸ ಬರೆದಿಲ್ಲ.", "timings": "ಪ್ರತಿ ಹಂತದ ಸಮಯ",
+    "download": "⬇️ ವಿಡಿಯೋ ಡೌನ್‌ಲೋಡ್",
+    "chat_title": "💬 ದಾಖಲೆಯ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ",
+    "chat_help": "ಬರೆದು ಅಥವಾ 🎤 ಮಾತನಾಡಿ ಕೇಳಿ. ಉತ್ತರ ದಾಖಲೆಯಲ್ಲಿ ಬರೆದಿರುವುದರಿಂದ ಮಾತ್ರ ಬರುತ್ತದೆ.",
+    "chat_placeholder": "ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ…", "chat_thinking": "ದಾಖಲೆಯಲ್ಲಿ ಹುಡುಕುತ್ತಿದ್ದೇವೆ…",
+    "chat_verified": "✅ ದಾಖಲೆಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+    "chat_not_found": "ಈ ವಿಷಯ ದಾಖಲೆಯಲ್ಲಿ ಬರೆದಿಲ್ಲ. ದಯವಿಟ್ಟು {who} ಅವರನ್ನು ಕೇಳಿ.",
+    "chat_offline": "ಡೆಮೋ ಮೋಡ್‌ನಲ್ಲಿ ಹಿಂದೆ ಕೇಳಿದ ಪ್ರಶ್ನೆಗಳು ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತವೆ (ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ).",
+    "you_said": "🎤 ನೀವು ಹೇಳಿದ್ದು", "doc_says": "📄 ದಾಖಲೆಯಲ್ಲಿ ಬರೆದಿದೆ", "clear_chat": "ಮಾತುಕತೆ ಅಳಿಸಿ",
+}
+for _k, _v in _KN.items():
+    T[_k]["kn"] = _v
+
+T.update({
+    "video_lang": {"hinglish": "🎬 Video ki bhasha: **{name}** (page ki bhasha se)",
+                   "hi": "🎬 वीडियो की भाषा: **{name}** (पेज की भाषा से)",
+                   "en": "🎬 Video language: **{name}** (from page language)",
+                   "mr": "🎬 व्हिडिओची भाषा: **{name}** (पानाच्या भाषेनुसार)",
+                   "kn": "🎬 ವಿಡಿಯೋ ಭಾಷೆ: **{name}** (ಪುಟದ ಭಾಷೆಯಿಂದ)"},
+    "chat_history": {"hinglish": "📜 Chat history", "hi": "📜 पुरानी बातचीत", "en": "📜 Chat history",
+                     "mr": "📜 जुन्या गप्पा", "kn": "📜 ಹಿಂದಿನ ಮಾತುಕತೆಗಳು"},
+    "chat_none": {"hinglish": "Abhi koi chat nahi.", "hi": "अभी कोई बातचीत नहीं।", "en": "No chats yet.",
+                  "mr": "अजून गप्पा नाहीत.", "kn": "ಇನ್ನೂ ಮಾತುಕತೆ ಇಲ್ಲ."},
+    "chat_empty": {"hinglish": "Abhi tak koi sawaal nahi — neeche poochhein 👇",
+                   "hi": "अभी तक कोई सवाल नहीं — नीचे पूछें 👇", "en": "No questions yet — ask below 👇",
+                   "mr": "अजून प्रश्न नाही — खाली विचारा 👇", "kn": "ಇನ್ನೂ ಪ್ರಶ್ನೆ ಇಲ್ಲ — ಕೆಳಗೆ ಕೇಳಿ 👇"},
+    "questions": {"hinglish": "sawaal", "hi": "सवाल", "en": "questions", "mr": "प्रश्न", "kn": "ಪ್ರಶ್ನೆಗಳು"},
+    "this_doc": {"hinglish": "ye document", "hi": "यह दस्तावेज़", "en": "this document", "mr": "हा कागद",
+                 "kn": "ಈ ದಾಖಲೆ"},
+    "older": {"hinglish": "Purane sawaal", "hi": "पुराने सवाल", "en": "Earlier questions", "mr": "जुने प्रश्न",
+              "kn": "ಹಳೆಯ ಪ್ರಶ್ನೆಗಳು"},
+    "readonly": {"hinglish": "Ye kisi aur document ki purani chat hai. Sawaal poochhne ke liye wo document chun kar video banayein.",
+                 "hi": "यह किसी और दस्तावेज़ की पुरानी बातचीत है। सवाल पूछने के लिए वह दस्तावेज़ चुनकर वीडियो बनाएँ।",
+                 "en": "This is an old chat about another document. Pick that document and make its video to ask more.",
+                 "mr": "ही दुसऱ्या कागदाची जुनी गप्पा आहे. प्रश्न विचारण्यासाठी तो कागद निवडून व्हिडिओ बनवा.",
+                 "kn": "ಇದು ಬೇರೆ ದಾಖಲೆಯ ಹಳೆಯ ಮಾತುಕತೆ. ಪ್ರಶ್ನೆ ಕೇಳಲು ಆ ದಾಖಲೆ ಆರಿಸಿ ವಿಡಿಯೋ ಮಾಡಿ."},
+    "make_first": {"hinglish": "Pehle video banayein — phir yahan document se sawaal poochh sakte hain.",
+                   "hi": "पहले वीडियो बनाएँ — फिर यहाँ दस्तावेज़ से सवाल पूछ सकते हैं।",
+                   "en": "Make the video first — then you can ask questions about the document here.",
+                   "mr": "आधी व्हिडिओ बनवा — मग इथे कागदाबद्दल प्रश्न विचारू शकता.",
+                   "kn": "ಮೊದಲು ವಿಡಿಯೋ ಮಾಡಿ — ನಂತರ ಇಲ್ಲಿ ದಾಖಲೆಯ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಬಹುದು."},
+    "quick": {"hinglish": "Jaldi poochhein:", "hi": "झट से पूछें:", "en": "Quick questions:", "mr": "पटकन विचारा:",
+              "kn": "ಬೇಗ ಕೇಳಿ:"},
+})
+
+QUICK_QUESTIONS["kn"] = ["ನಾನು ಏನು ಮಾಡಬೇಕು?", "ಯಾವಾಗದೊಳಗೆ ಮಾಡಬೇಕು?", "ಎಷ್ಟು ಹಣ ಬೇಕು?", "ಮಾಡದಿದ್ದರೆ ಏನಾಗುತ್ತದೆ?"]
+WHO_LOCAL["kn"] = {"bank": "ಬ್ಯಾಂಕ್", "insurance": "ವಿಮಾ ಕಂಪನಿ", "medical": "ವೈದ್ಯರು", "legal": "ವಕೀಲರು",
+                   "government": "ಕಚೇರಿ", "school": "ಶಾಲೆ", "other": "ಕಳುಹಿಸಿದವರು"}
+_KN_PHRASES = ["ದಾಖಲೆ ಓದುತ್ತಿದ್ದೇವೆ", "— ದೃಶ್ಯಗಳು", "ಸತ್ಯ ಪರಿಶೀಲನೆ", "ಧ್ವನಿ + ವಿಡಿಯೋ ಫ್ರೇಮ್‌ಗಳು",
+               "ವಿಡಿಯೋ ಜೋಡಿಸುತ್ತಿದ್ದೇವೆ", "cache ನಿಂದ ವಿಡಿಯೋ", "ಫೋಟೋ ಮತ್ತೆ ತೆಗೆಯಿರಿ: ನೇರವಾಗಿ, ಬೆಳಕಿನಲ್ಲಿ, ಪೂರ್ಣ ಪುಟ",
+               "ಡೆಮೋ ಮೋಡ್: ಈ ದಾಖಲೆಯ cache ಇಲ್ಲ",
+               "ಕ್ಲೌಡ್ ಮಿತಿ — ಈಗ AI ಲಭ್ಯವಿಲ್ಲ. ಮಾದರಿ ದಾಖಲೆಗಳು cache ನಿಂದ ಓಡುತ್ತವೆ.",
+               "ಏನೋ ತಪ್ಪಾಯಿತು — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ", "AI ಉತ್ತರ ಅರ್ಥವಾಗಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ"]
+for (_src, _dst), _kn in zip(PHRASES, _KN_PHRASES):
+    _dst["kn"] = _kn

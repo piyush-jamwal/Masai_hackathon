@@ -1,7 +1,7 @@
 """Personas: presets + derive() for custom ones. Plain rules, no AI (spec 9.3)."""
 import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 EDUCATIONS = ["No schooling", "Class 5", "Class 8", "Class 10", "Class 12", "Graduate", "Postgraduate"]
 LANGUAGES = ["Hindi", "Hinglish", "English", "Marathi", "Bengali", "Tamil", "Telugu",
@@ -76,7 +76,8 @@ class Persona:
     def key(self) -> str:
         """Cache key: preset id, or hash of fields for custom personas."""
         if self.id in PRESETS:
-            return self.id
+            base = PRESETS[self.id]
+            return self.id if self.language == base.language else f"{self.id}_{self.language.lower()}"
         h = hashlib.sha1(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()[:10]
         return f"custom-{h}"
 
@@ -128,7 +129,7 @@ PRESETS: dict[str, Persona] = {
     "pro": Persona("pro", "Working professional", "💼", 35, "Postgraduate", "English", "M",
                    "en-IN-PrabhatNeural", "+5%", 1.0, "you",
                    "Concise, no fluff", "office, EMI, salary account"),
-    "aai": Persona("aai", "Aai (Marathi)", "👩", 60, "Class 7", "Marathi", "F",
+    "aai": Persona("aai", "Amma / Aai", "👩", 60, "Class 7", "Marathi", "F",
                    "mr-IN-AarohiNeural", "-15%", 1.2, "tumhi",
                    "Respectful, gentle", "ghar, bazaar"),
     "genz": Persona("genz", "Gen Z", "😎", 19, "Class 12", "Hinglish", "F",
@@ -158,16 +159,45 @@ def derive(label: str, age: int, education: str, language: str, gender: str) -> 
 
 # ---- localised UI strings (plain lookup) ----
 
+_UI_LANG = {"Hindi": "hi", "Hinglish": "hinglish", "English": "en", "Marathi": "mr", "Kannada": "kn"}
+
+
 def ui_lang(p: Persona) -> str:
     """Which wording set to use for labels and badges."""
-    if p.language == "Hindi":
-        return "hi"
-    if p.language == "Hinglish":
-        return "hinglish"
-    if p.language == "English":
-        return "en"
-    return "other"
+    return _UI_LANG.get(p.language, "other")
 
 
 QUOTE_LABEL = {"hi": "दस्तावेज़ में लिखा है:", "hinglish": "Document mein likha hai:",
-               "en": "The document says:", "other": "Original:"}
+               "en": "The document says:", "mr": "कागदात लिहिले आहे:", "kn": "ದಾಖಲೆಯಲ್ಲಿ ಬರೆದಿದೆ:",
+               "other": "Original:"}
+
+# Preset card labels per page language (plain lookup)
+PERSONA_LABELS = {
+    "kid": {"hinglish": "Bachcha", "hi": "बच्चा", "en": "Child", "mr": "मूल", "kn": "ಮಗು"},
+    "student": {"hinglish": "College student", "hi": "कॉलेज छात्र", "en": "College student",
+                "mr": "कॉलेज विद्यार्थी", "kn": "ಕಾಲೇಜು ವಿದ್ಯಾರ್ಥಿ"},
+    "dadi": {"hinglish": "Dadi / Dada", "hi": "दादी / दादा", "en": "Grandparent", "mr": "आजी / आजोबा",
+             "kn": "ಅಜ್ಜಿ / ಅಜ್ಜ"},
+    "kisan": {"hinglish": "Kisan", "hi": "किसान", "en": "Farmer", "mr": "शेतकरी", "kn": "ರೈತ"},
+    "pro": {"hinglish": "Working professional", "hi": "नौकरीपेशा", "en": "Working professional",
+            "mr": "नोकरदार", "kn": "ಉದ್ಯೋಗಿ"},
+    "aai": {"hinglish": "Amma", "hi": "अम्मा", "en": "Mother", "mr": "आई", "kn": "ಅಮ್ಮ"},
+    "genz": {"hinglish": "Gen Z", "hi": "Gen Z", "en": "Gen Z", "mr": "Gen Z", "kn": "Gen Z"},
+}
+
+LANGUAGE_NATIVE = {"Hinglish": "Hinglish", "Hindi": "हिंदी", "English": "English", "Marathi": "मराठी",
+                   "Kannada": "ಕನ್ನಡ", "Bengali": "বাংলা", "Tamil": "தமிழ்", "Telugu": "తెలుగు",
+                   "Gujarati": "ગુજરાતી", "Malayalam": "മലയാളം", "Punjabi": "ਪੰਜਾਬੀ", "Urdu": "اردو"}
+
+
+def localize(p: Persona, language: str, ui: str) -> Persona:
+    """Preset persona speaking `language`, labelled in page language `ui`. Custom personas unchanged."""
+    if p.id not in PRESETS:
+        return p
+    base = PRESETS[p.id]
+    label = PERSONA_LABELS[p.id].get(ui, base.label)
+    if language == base.language:
+        return replace(base, label=label)
+    female, male = VOICES[language]
+    return replace(base, label=label, language=language, voice=female if base.gender == "F" else male,
+                   address=address_form(language, base.age))
