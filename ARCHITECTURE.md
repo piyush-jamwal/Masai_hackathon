@@ -63,8 +63,11 @@ Invalid JSON → one retry with "Return valid JSON only" → `LLMError`.
 | `pipeline/run.py` | Orchestrator, timings, compare-mode parallelism, error mapping to friendly messages |
 | `app.py` | Streamlit UI |
 | `scripts/make_demo_docs.py` | Builds 3 fictional demo docs HTML → PNG |
-| `scripts/pregen.py` | demo docs × {kid, dadi, student, kisan, genz} → cache |
-| `tests/test_verify.py` | Tampered quote dropped, Aadhaar masked, deadline badge past/today/future |
+| `scripts/pregen.py` | 3 demo docs × 5 languages × {kid, dadi, genz} = 45 videos → cache |
+| `pipeline/chat.py` | Document chat: verified answers, voice questions, saved per-document history |
+| `pipeline/ui_text.py` | Page text in 5 languages, `t()` / `tr()` |
+| `tests/test_verify.py` | Tampered quote dropped, Aadhaar masked, deadline badges (incl. kn/mr), amounts, length cap, localize |
+| `tests/test_chat.py` | Verified answer, invented quote replaced, localized not-found, IDs masked |
 
 ## 4. New persona: Gen Z (user request)
 
@@ -79,7 +82,8 @@ Visual: same template with a `theme` flag → bold dark/neon variant (dark bg, h
 - `sha = sha256(file bytes)`
 - `cache/{sha}/doc.json`
 - `cache/{sha}/{persona_key}/plan.json`, `final.mp4`, `result.json`
-- `persona_key` = preset id, or `custom-{sha1(fields)[:10]}`
+- `persona_key` = preset id (own language), `{id}_{language}` when the page language differs (e.g. `kid_kannada`), or `custom-{sha1(fields)[:10]}`
+- Chat: `cache/{sha}/chat/{hash}.json + .mp3`; history in `cache/chat_sessions.json`
 - `DEMO_MODE=1`: only reads `result.json` + `final.mp4`; never imports network clients.
 
 ## 6. Error mapping (never a traceback on screen)
@@ -105,9 +109,9 @@ Visual: same template with a `theme` flag → bold dark/neon variant (dark bg, h
 ## 8. Added after v1 (user requests)
 
 ### 8.1 Page language
-`pipeline/ui_text.py`: plain lookup tables for Hinglish / हिंदी / English / मराठी (labels, buttons, errors,
-quick questions). Pipeline messages are written in Hinglish and translated for display by `tr()` (phrase table).
-Selector sits top-right; it changes only the page, not the persona's video language.
+`pipeline/ui_text.py`: plain lookup tables for Hinglish / हिंदी / English / मराठी / ಕನ್ನಡ (labels, buttons, errors,
+quick questions, persona labels). Pipeline messages are written in Hinglish and translated for display by `tr()` (phrase table).
+Selector sits top-right. Since v3 it also sets the video and chat language (see 8.5).
 
 ### 8.2 Elder mode ("👵 Bade akshar")
 CSS-only switch: ~1.4× text, 4.6 rem primary button, bigger checkboxes, warm high-contrast background.
