@@ -21,8 +21,8 @@ def scene_clip(png: Path, mp3: Path, out: Path):
           "-pix_fmt", "yuv420p", "-shortest", str(out)])
 
 
-def stitch(pngs: list[Path], mp3s: list[Path], out: Path) -> Path:
-    work = out.parent
+def stitch(pngs: list[Path], mp3s: list[Path], out: Path, work: Path | None = None) -> Path:
+    work = work or out.parent
     clips = [work / f"clip_{i}.mp4" for i in range(len(pngs))]
     with ThreadPoolExecutor(max_workers=4) as ex:
         list(ex.map(scene_clip, pngs, mp3s, clips))

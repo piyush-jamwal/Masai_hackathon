@@ -41,7 +41,7 @@ def render_html_files(html_paths: list[Path], png_paths: list[Path], width=1080,
             page = browser.new_page(viewport={"width": width, "height": height})
             for h, png in zip(html_paths, png_paths):
                 page.goto(h.as_uri())
-                page.evaluate("document.fonts.ready.then(() => window.fit())")
+                page.evaluate("document.fonts.ready.then(() => window.fit && window.fit())")
                 page.screenshot(path=str(png))
             browser.close()
     except Exception as e:
