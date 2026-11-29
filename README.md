@@ -37,7 +37,7 @@ Then wifi off + Advanced → DEMO_MODE: the demo docs still play (< 3 s).
 
 ## Personas
 
-🧒 Bachcha · 🎓 College student · 👵 Dadi/Dada · 👨‍🌾 Kisan · 💼 Working professional · 👩 Aai (Marathi) · **😎 Gen Z** (Hinglish, slang, dark neon look) · ✏️ Apna banao (custom: age, education, 12 languages, voice).
+🧒 Bachcha · 🎓 College student · 👵 Dadi · 👨‍🌾 Kisan · 💼 Working professional · 👩 Amma / Aai · **😎 Gen Z** (slang of the video language, male voice, dark neon look) · ✏️ Apna banao (custom: age, education, 12 languages, voice).
 
 ## For elders, other languages, questions
 

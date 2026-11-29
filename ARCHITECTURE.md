@@ -73,7 +73,7 @@ Invalid JSON → one retry with "Return valid JSON only" → `LLMError`.
 
 | id | Label | Age | Education | Language | Screen | Voice | Rate | Font | Address | Tone |
 |---|---|---:|---|---|---|---|---|---:|---|---|
-| `genz` | 😎 Gen Z | 19 | Class 12 | Hinglish | Roman Hinglish | `hi-IN-SwaraNeural` | `+10%` | 1.0 | tum | Casual, meme-y, short punchy lines ("no cap", "fr", "bhai scene ye hai"), but facts stay exact; examples: Insta, UPI, Zomato, exams |
+| `genz` | 😎 Gen Z | 19 | Class 12 | Hinglish | Roman Hinglish | `hi-IN-MadhurNeural` (M, +5 Hz) | `+10%` | 1.0 | tum | Casual, short punchy lines with slang of the video language (`GENZ_SLANG`), but facts stay exact; examples: Insta, UPI, Zomato, exams |
 
 Visual: same template with a `theme` flag → bold dark/neon variant (dark bg, high-contrast neon accent) so the Gen Z video *looks* different in compare mode.
 
@@ -136,3 +136,21 @@ to the verified actions by `id` (unknown ids ignored, English fallback); deadlin
 Page language → video language → chat language. Persona → age, education, tone, speech rate, font scale.
 `personas.localize(preset, language, ui)` does the swap in plain code; Kannada/Marathi/Hindi/Hinglish/English
 all render with bundled Noto fonts. Chat conversations persist per document in `cache/chat_sessions.json`.
+
+### 8.6 Voice and wording match the persona (supervisor feedback)
+edge-tts has only one female and one male voice per Indian language, so age is shown with **pitch** (plain code):
+
+| Persona | Voice | Pitch | Rate | Register |
+|---|---|---|---|---|
+| 🧒 Bachcha | F | +25 Hz | −5% | casual |
+| 👵 Dadi | F | −15 Hz | −20% | plain |
+| 👨‍🌾 Kisan | M | −5 Hz | −10% | plain |
+| 😎 Gen Z | M | +5 Hz | +10% | casual + local slang |
+| 👩 Amma | F | −8 Hz | −15% | plain |
+| 🎓 Student / 💼 Pro | F / M | 0 | 0 / +5% | casual / formal |
+
+- Register goes into the PLAN prompt: *plain* = homely language, no English words; *casual* = spoken, common
+  English ok; *formal* = keep technical terms. Custom personas: `voice_pitch(age, gender)`, `register_for(age, education)`.
+- Gen Z slang comes from `GENZ_SLANG[language]` (ಮಗಾ/ಗುರು, भावा, यार, no cap) — never slang from another language.
+- "You" form per language (`ADDRESS`): children and Gen Z informal (tum / tu / ನೀನು), others respectful.
+- English page keeps English for every persona (user decision). "Dada" removed; only Dadi.

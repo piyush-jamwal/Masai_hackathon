@@ -38,3 +38,10 @@
 - Kannada added (page, video, chat, deadline badge "N ದಿನ ಬಾಕಿ"); Marathi badges added too.
 - Chat history: one conversation per document, saved in `cache/chat_sessions.json`; history list on the left, conversation on the right; older chats are read-only; last 6 turns shown, older ones in an expander.
 - `pregen.py` now caches 3 docs × {Hinglish, Hindi, English, Kannada, Marathi} × {kid, dadi, genz} = 45 videos.
+
+## v4 — voice and language match the persona (supervisor feedback, 2026-11-29)
+- Kid, Dadi and Gen Z all used the same Swara voice; now pitch + rate + gender differ (kid +25 Hz, Dadi −15 Hz, Gen Z male). Measured: Swara +25 Hz ≈ 320 Hz, −15 Hz ≈ 254 Hz.
+- Per-persona register in the prompt (plain / casual / formal); Gen Z slang per language.
+- Persona is "Dadi" only (user choice); English page stays English for all personas (user choice).
+- Address form: informal for kid and Gen Z in every language (was age-only, so Gen Z got "aap" after localize).
+- Chat answer cache key now includes voice + pitch. All 45 demo videos regenerated, all ✅.
