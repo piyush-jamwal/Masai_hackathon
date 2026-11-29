@@ -14,7 +14,9 @@ def build_prompt(doc: Doc, persona: Persona, today: date) -> str:
     # full_text is left out on purpose: scenes may only quote the verified facts/actions.
     doc_json = json.dumps(doc.model_dump(exclude={"full_text", "readable", "unreadable_reason"}),
                           ensure_ascii=False)
-    return PLAN_PROMPT.format(
+    quotes = [f.source_quote for f in doc.facts] + [a.source_quote for a in doc.actions]
+    allowed = "\n".join(f"{i}. {q}" for i, q in enumerate(dict.fromkeys(quotes), 1))
+    return PLAN_PROMPT.format(allowed_quotes=allowed,
         label=persona.label, age=persona.age, education=persona.education,
         language_name=LANGUAGE_NAMES.get(persona.language, persona.language),
         address_form=persona.address, tone=persona.tone, reading_rule=persona.reading_rule,

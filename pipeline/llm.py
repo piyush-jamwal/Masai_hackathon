@@ -1,5 +1,6 @@
 """The ONE place AI is called: llm(prompt, image_path=None, schema=Model) -> Model."""
 import os
+import time
 from pathlib import Path
 from typing import TypeVar
 
@@ -9,7 +10,9 @@ from .config import log
 from .prompts import RETRY_SUFFIX
 
 T = TypeVar("T", bound=BaseModel)
-DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_GEMINI_MODEL = "gemini-3.1-flash-lite"
+TIMEOUT_MS = 60_000
 
 
 class LLMError(Exception):
@@ -41,25 +44,39 @@ def _gemini(prompt: str, image_path: Path | None, schema: type[T]) -> str:
     if not key:
         raise BackendUnavailable("GEMINI_API_KEY missing in .env")
     if _client is None:
-        _client = genai.Client(api_key=key)
+        _client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=TIMEOUT_MS))
     contents = []
     if image_path:
         contents.append(types.Part.from_bytes(data=Path(image_path).read_bytes(), mime_type=_mime(Path(image_path))))
     contents.append(prompt)
-    try:
-        resp = _client.models.generate_content(
-            model=os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json", response_schema=schema, temperature=0.2),
-        )
-    except errors.APIError as e:
-        if e.code in (429, 403, 401) or "RESOURCE_EXHAUSTED" in str(e):
-            raise QuotaError(str(e)) from e
-        if e.code and e.code >= 500:
-            raise QuotaError(f"Gemini server error: {e}") from e
-        raise LLMError(str(e)) from e
-    return resp.text or ""
+    config = types.GenerateContentConfig(
+        response_mime_type="application/json", response_schema=schema, temperature=0.2)
+    main = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+    backup = os.environ.get("GEMINI_FALLBACK_MODEL", "").strip() or FALLBACK_GEMINI_MODEL
+    # Busy servers (503) and rate limits (429) are usually brief: retry, then try a backup model.
+    attempts = [(main, 0), (main, 2), (backup, 0), (backup, 4)]
+    last: Exception | None = None
+    for model, wait in attempts:
+        if wait:
+            time.sleep(wait)
+        try:
+            resp = _client.models.generate_content(model=model, contents=contents, config=config)
+            if model != main:
+                log.info("answered by fallback model %s", model)
+            return resp.text or ""
+        except errors.APIError as e:
+            if e.code in (401, 403):
+                raise QuotaError(f"Gemini key rejected: {e}") from e
+            if e.code == 404 and model == main:
+                raise BackendUnavailable(f"GEMINI_MODEL not found: {e}") from e
+            if e.code in (429, 404) or (e.code and e.code >= 500) or "RESOURCE_EXHAUSTED" in str(e):
+                log.warning("gemini %s busy (%s), retrying", model, e.code)
+                last = e
+                continue
+            raise LLMError(str(e)) from e
+        except Exception as e:  # network down / timeout
+            raise QuotaError(f"Gemini unreachable: {type(e).__name__}: {e}") from e
+    raise QuotaError(f"Gemini busy after retries: {last}")
 
 
 def _ollama(prompt: str, image_path: Path | None, schema: type[T]) -> str:

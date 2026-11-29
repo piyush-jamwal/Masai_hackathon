@@ -15,7 +15,7 @@ uv pip install --python .venv/bin/python streamlit google-genai ollama edge-tts 
 cp .env.example .env                      # then fill GEMINI_API_KEY (+ optional GEMINI_MODEL)
 ```
 
-Get a free key at https://aistudio.google.com/apikey. `GEMINI_MODEL` defaults to `gemini-flash-latest` if left empty.
+Get a free key at https://aistudio.google.com/apikey. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite` if left empty.
 
 ## Run
 

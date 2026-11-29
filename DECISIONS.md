@@ -14,10 +14,15 @@
 - Clips are encoded at 25 fps / 44.1 kHz stereo so the concat demuxer with `-c copy` is safe.
 - Piper is optional: not in the default install (heavy); used only if `piper-tts` and `voices/hi_IN-rohan-medium.onnx` exist.
 - edge-tts voice list is cached to `cache/edge_voices.json` the first time it is fetched online.
-- `GEMINI_MODEL` empty → `gemini-flash-latest` alias (spec leaves the model to the team).
+- `GEMINI_MODEL` empty → `gemini-3.5-flash-lite` alias (spec leaves the model to the team).
 - PDFs: always rasterise page 1 to JPEG (one code path for Gemini and Ollama).
 - Plain-code photo check: short side < 350 px → "photo bahut chhoti hai" before calling AI; blur detection is left to the READ prompt.
 - PLAN prompt gets the doc JSON *without* full_text, so scenes can only quote verified facts/actions.
 - Gemini 401/403/429/5xx → treated as "cloud limit": try Ollama if running, else friendly error (cache still serves).
 - Cached videos keep the deadline countdown from generation day; the "Kya karna hai" checklist is recomputed for today on every load.
 - Progress UI: pipeline runs in a worker thread and posts step events to a queue; the Streamlit main thread renders them (Streamlit widgets can't be updated from other threads).
+- Model: `gemini-3.5-flash-lite` (3–6 s per call). `gemini-3.8-flash` was tested: same quality but 155 s per read under load → too slow for the 90 s target.
+- Gemini 503/429 → retry once after 2 s, then `GEMINI_FALLBACK_MODEL` (`gemini-3.1-flash-lite`) twice; only then "cloud limit".
+- READ prompt: facts[0] must be the title/subject line; PLAN prompt gets a numbered ALLOWED QUOTES list. Before this, scene 1 quoted the AI's own one_line summary and was (correctly) dropped by the faithfulness check.
+- On-screen text uses digits for dates/amounts; only narration spells numbers out.
+- ID masking is shown in the UI ("🔒 … masked", plain-code regex over full_text) because the AI rarely quotes the account line, so the video alone wouldn't show it.

@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from pipeline.models import Action, Doc, Plan, Quote, Scene
-from pipeline.verify import (NotEnoughScenes, apply_length_cap, deadline_badge, format_amount,
+from pipeline.verify import (NotEnoughScenes, found_ids, apply_length_cap, deadline_badge, format_amount,
                              mask_ids, verify)
 
 FULL = ("Dear Customer, your KYC is due. Account No. 123456789012345. "
@@ -80,6 +80,8 @@ def test_amount_indian_grouping():
     assert format_amount("Rs. 125000") == "₹1,25,000"
     assert format_amount("₹1,250.00") == "₹1,250"
     assert format_amount("20%") == "20%"
+    assert format_amount("Rs. 8500 / Rs. 9750") == "₹8,500 / ₹9,750"
+    assert format_amount("Rs. 300000") == "₹3,00,000"
 
 
 def test_length_cap_drops_optional():
@@ -90,3 +92,8 @@ def test_length_cap_drops_optional():
     assert [x.title for x in s] == ["a"] and d == [50]
     s, d = apply_length_cap(scenes, [30, 30])
     assert len(s) == 2
+
+
+def test_found_ids_lists_masked_forms():
+    assert found_ids("A/c 501002345678912, Aadhaar 1234 5678 9012, PAN ABCDE1234F") == [
+        "XXXX XXXX 9012", "XXXXXXXXXXX8912", "XXXXXX234F"]

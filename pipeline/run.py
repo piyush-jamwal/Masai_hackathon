@@ -64,6 +64,8 @@ def _ai_call(fn, settings: Settings, on_step: StepFn, key):
         if settings.ai_backend == "gemini" and ollama_available():
             on_step(key, "Cloud limit — local mode try kar rahe hain", 0.0)
             return fn("ollama")
+        if isinstance(e, BackendUnavailable) and "GEMINI_MODEL" in str(e):
+            raise UserError("GEMINI_MODEL galat hai — .env mein sahi model naam daalein") from e
         if isinstance(e, BackendUnavailable) and "GEMINI_API_KEY" in str(e):
             raise UserError("GEMINI_API_KEY .env mein nahi hai — Advanced mein DEMO_MODE use karein") from e
         raise UserError("Cloud limit — abhi AI available nahi. Demo documents cache se chalenge.") from e
@@ -84,12 +86,12 @@ def get_doc(src: Path, settings: Settings, on_step: StepFn = _noop) -> tuple[str
             try:
                 img = preprocess(src, ddir)
             except Unreadable as e:
-                raise UserError(f"{e}. {PHOTO_HINT}", "photo") from e
+                raise UserError(f"{str(e).rstrip(' .')}. {PHOTO_HINT}", "photo") from e
             doc = _ai_call(lambda b: read_doc(img, b), settings, on_step, None)
             if doc.readable:
                 cache.save(doc_path, doc)
     if not doc.readable:
-        reason = doc.unreadable_reason or "Document saaf nahi dikh raha"
+        reason = (doc.unreadable_reason or "Document saaf nahi dikh raha").rstrip(" .")
         raise UserError(f"{reason}. {PHOTO_HINT}", "photo")
     return sha, doc, timings
 
@@ -136,7 +138,7 @@ def make_video(sha: str, doc: Doc, persona: Persona, settings: Settings,
             vp: VerifiedPlan = verify(doc, plan, today, ui_lang(persona))
         except NotEnoughScenes as e:
             (pdir / "plan.json").unlink(missing_ok=True)
-            raise UserError(f"{e}. {PHOTO_HINT}", "photo") from e
+            raise UserError(f"{str(e).rstrip(' .')}. {PHOTO_HINT}", "photo") from e
 
     scenes = vp.scenes
     work = pdir / "work"

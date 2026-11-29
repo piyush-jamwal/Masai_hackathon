@@ -10,6 +10,7 @@ import streamlit as st
 from pipeline.config import CACHE_DIR, DEMO_DIR, Settings, log
 from pipeline.personas import DEFAULT_A, DEFAULT_B, EDUCATIONS, LANGUAGES, PRESETS, Persona, derive
 from pipeline.run import PHOTO_HINT, UserError, run
+from pipeline.verify import found_ids
 
 st.set_page_config(page_title="Samjhao", page_icon="📄", layout="wide")
 
@@ -213,6 +214,9 @@ with right:
         doc, results, _ = o["value"]
         if doc.one_line:
             st.markdown(f"**Document:** {doc.one_line}")
+        ids = found_ids(doc.full_text)
+        if ids:
+            st.caption("🔒 ID numbers masked (video mein kabhi poora number nahi): " + ", ".join(ids))
         if len(results) == 1:
             show_result(results[0], o["elapsed"], narrow=False)
         else:

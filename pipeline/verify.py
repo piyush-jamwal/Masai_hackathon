@@ -68,6 +68,17 @@ def _mask_digits(m: re.Match) -> str:
     return "X" * (len(digits) - 4) + digits[-4:]
 
 
+def found_ids(s: str) -> list[str]:
+    """Masked forms of every ID number in s (for the '🔒 masked' note in the UI)."""
+    out = []
+    for rx, f in ((_AADHAAR, _mask_digits), (_ACCOUNT, _mask_digits),
+                  (_PAN, lambda m: "XXXXXX" + m.group(0)[-4:])):
+        for m in rx.finditer(s):
+            out.append(f(m))
+        s = rx.sub(" ", s)
+    return list(dict.fromkeys(out))
+
+
 def mask_ids(s: str) -> str:
     s = _AADHAAR.sub(_mask_digits, s)
     s = _ACCOUNT.sub(_mask_digits, s)
@@ -126,18 +137,22 @@ def indian_group(n: int) -> str:
     return ("-" if n < 0 else "") + s
 
 
+_MONEY = re.compile(r"(?:₹|rs\.?|inr|rupees?)?\s*(\d[\d,]*)(\.\d+)?(?:\s*/-)?", re.I)
+
+
 def format_amount(amount: str | None) -> str | None:
-    """'Rs. 125000' / '₹1,25,000.00' / 'INR 2500' → '₹1,25,000' (keeps paise if non-zero)."""
+    """Every number → ₹ + Indian grouping: 'Rs. 8500 / Rs. 9750' → '₹8,500 / ₹9,750'. '%' kept as written."""
     if not amount or "%" in amount:
         return amount
-    m = re.search(r"(\d[\d,]*)(\.\d+)?", amount)
-    if not m:
-        return amount
-    whole = int(m.group(1).replace(",", ""))
-    frac = m.group(2) or ""
-    if frac and int(frac[1:] or 0) == 0:
-        frac = ""
-    return "₹" + indian_group(whole) + frac
+
+    def fix(m: re.Match) -> str:
+        whole = int(m.group(1).replace(",", ""))
+        frac = m.group(2) or ""
+        if frac and int(frac[1:] or 0) == 0:
+            frac = ""
+        return "₹" + indian_group(whole) + frac
+
+    return _MONEY.sub(fix, amount).strip()
 
 
 # ---------- main ----------
