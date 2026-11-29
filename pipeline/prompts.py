@@ -19,6 +19,7 @@ PLAN_PROMPT = """You explain one document to one specific person.
 
 Person: {label}, age {age}, education {education}.
 Language: {language_name}. Address them as "{address_form}". Tone: {tone}.
+Word choice: {register_rule}
 Reading level: {reading_rule}
 On-screen text script: {screen_script_rule}
 Narration script: {tts_script_rule}

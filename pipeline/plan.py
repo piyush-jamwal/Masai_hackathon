@@ -19,7 +19,7 @@ def build_prompt(doc: Doc, persona: Persona, today: date) -> str:
     return PLAN_PROMPT.format(allowed_quotes=allowed,
         label=persona.label, age=persona.age, education=persona.education,
         language_name=LANGUAGE_NAMES.get(persona.language, persona.language),
-        address_form=persona.address, tone=persona.tone, reading_rule=persona.reading_rule,
+        address_form=persona.address, tone=persona.tone, register_rule=persona.register_rule, reading_rule=persona.reading_rule,
         screen_script_rule=screen_rule(persona), tts_script_rule=tts_rule(persona),
         examples_hint=persona.examples, today=today.isoformat(), doc_json=doc_json,
         who=who_for(doc.doc_type),

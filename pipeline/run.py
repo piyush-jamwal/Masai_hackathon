@@ -145,7 +145,7 @@ def make_video(sha: str, doc: Doc, persona: Persona, settings: Settings,
     with Timer(on_step, key, "Awaaz + video frames", timings):
         with ThreadPoolExecutor(max_workers=2) as ex:
             f_voice = ex.submit(synthesize, [s.narration_tts for s in scenes], persona.voice,
-                                persona.rate, work, settings.tts_backend, persona.language)
+                                persona.rate, work, settings.tts_backend, persona.language, persona.pitch)
             f_render = ex.submit(render_scenes, scenes, persona, work)
             try:
                 mp3s, durs = f_voice.result()

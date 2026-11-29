@@ -92,7 +92,8 @@ def ask(sha: str, doc: Doc, persona: Persona, lang: str, turns: list[ChatAnswer]
         backend: str = "gemini", demo_mode: bool = False, speak: bool = True) -> ChatAnswer:
     """Raises QuotaError/BackendUnavailable/LLMError for the UI to show."""
     raw = audio[0] if audio else question.strip().lower().encode()
-    key = hashlib.sha1(lang.encode() + persona.language.encode() + raw).hexdigest()[:16]
+    key = hashlib.sha1(lang.encode() + persona.language.encode() + persona.voice.encode()
+                       + persona.pitch.encode() + raw).hexdigest()[:16]
     cdir = cache.doc_dir(sha) / "chat"
     hit = cache.load(cdir / f"{key}.json", ChatAnswer)
     if hit:
@@ -109,7 +110,8 @@ def ask(sha: str, doc: Doc, persona: Persona, lang: str, turns: list[ChatAnswer]
     if speak:
         tts_text = mask_ids(ai.answer_tts) if verified and ai.answer_tts.strip() else answer
         try:
-            paths, _ = synthesize([tts_text], persona.voice, persona.rate, cdir / key, "edge", persona.language)
+            paths, _ = synthesize([tts_text], persona.voice, persona.rate, cdir / key, "edge",
+                                   persona.language, persona.pitch)
             out.audio_path = str(paths[0])
         except Exception as e:  # voice is a bonus; the text answer still shows
             log.warning("chat voice failed: %s", e)

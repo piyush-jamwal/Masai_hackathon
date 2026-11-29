@@ -56,6 +56,8 @@ class Persona:
     tone: str
     examples: str
     theme: str = "light"  # "light" | "genz"
+    pitch: str = "+0Hz"   # edge-tts pitch: higher for a child, lower for an elder
+    register: str = "formal"  # "plain" (homely, no English) | "casual" (spoken, common English ok) | "formal"
 
     @property
     def screen_script(self) -> str:
@@ -68,6 +70,10 @@ class Persona:
     @property
     def reading_rule(self) -> str:
         return reading_rule(self.education)
+
+    @property
+    def register_rule(self) -> str:
+        return REGISTER_RULES[self.register].format(language=self.language)
 
     @property
     def display(self) -> str:
@@ -103,41 +109,84 @@ def font_scale(age: int) -> float:
     return 1.3 if age >= 60 else (1.15 if age >= 45 else 1.0)
 
 
-def address_form(language: str, age: int) -> str:
-    if language in ("Hindi", "Hinglish", "Punjabi", "Urdu"):
-        return "tum" if age < 18 else "aap"
-    if language == "Marathi":
-        return "tumhi"
-    if language == "English":
-        return "you"
-    return "the respectful form of 'you'"
+REGISTER_RULES = {
+    "plain": ("Pure, homely {language} as spoken at home by older people. Avoid English words; say them in "
+              "everyday {language} (e.g. explain 'KYC' as identity papers). If a term must stay, explain it once."),
+    "casual": ("Everyday spoken {language} the way young people talk; common English words "
+               "(school, phone, UPI, form) are fine."),
+    "formal": "Clear, standard {language}. Keep technical terms (KYC, EMI, premium) as they are.",
+}
+
+# Gen Z slang must belong to the video language (plain lookup)
+GENZ_SLANG = {
+    "Hinglish": "'bhai', 'scene ye hai', 'chill', 'no tension'",
+    "Hindi": "'यार', 'सीन ये है', 'टेंशन मत लो'",
+    "English": "'no cap', 'fr', 'lowkey', 'ngl'",
+    "Kannada": "'ಮಗಾ', 'ಸಕ್ಕತ್', 'ಗುರು', 'ಟೆನ್ಷನ್ ತಗೋಬೇಡ'",
+    "Marathi": "'भावा', 'लय भारी', 'टेन्शन नको'",
+}
+
+
+def genz_tone(language: str) -> str:
+    slang = GENZ_SLANG.get(language, f"light everyday slang young {language} speakers use")
+    return (f"Casual Gen Z bestie: short punchy lines, light {language} slang like {slang}; never use slang "
+            f"from another language; one emoji max per on_screen line; hype but never exaggerate facts")
+
+
+def voice_pitch(age: int, gender: str) -> str:
+    if age < 14:
+        return "+25Hz"
+    if age >= 60:
+        return "-15Hz" if gender == "F" else "-10Hz"
+    return "+0Hz"
+
+
+def register_for(age: int, education: str) -> str:
+    if age >= 60 or education in ("No schooling", "Class 5"):
+        return "plain"
+    return "casual" if age < 25 else "formal"
+
+
+# language -> (informal, respectful) way to say "you"
+ADDRESS = {
+    "Hindi": ("tum", "aap"), "Hinglish": ("tum", "aap"), "Punjabi": ("tum", "aap"), "Urdu": ("tum", "aap"),
+    "Marathi": ("tu (informal)", "tumhi"), "Kannada": ("ನೀನು (informal)", "ನೀವು"), "English": ("you", "you"),
+}
+
+
+def address_form(language: str, age: int, informal: bool | None = None) -> str:
+    """Children (and Gen Z, who chose it) get the informal form; everyone else the respectful one."""
+    informal = age < 18 if informal is None else informal
+    pair = ADDRESS.get(language, ("the informal form of 'you'", "the respectful form of 'you'"))
+    return pair[0] if informal else pair[1]
 
 
 PRESETS: dict[str, Persona] = {
     "kid": Persona("kid", "Bachcha", "🧒", 12, "Class 7", "Hinglish", "F",
-                   "hi-IN-SwaraNeural", "-10%", 1.0, "tum",
-                   "Friendly elder sibling", "school, cricket, pocket money"),
+                   "hi-IN-SwaraNeural", "-5%", 1.0, "tum",
+                   "Friendly elder sibling", "school, cricket, pocket money",
+                   pitch="+25Hz", register="casual"),
     "student": Persona("student", "College student", "🎓", 20, "Graduate", "English", "F",
                        "en-IN-NeerjaNeural", "+0%", 1.0, "you",
-                       "Direct, brisk", "hostel, exams, part-time job"),
-    "dadi": Persona("dadi", "Dadi / Dada", "👵", 68, "Class 5", "Hindi", "F",
+                       "Direct, brisk", "hostel, exams, part-time job", register="casual"),
+    "dadi": Persona("dadi", "Dadi", "👵", 68, "Class 5", "Hindi", "F",
                     "hi-IN-SwaraNeural", "-20%", 1.3, "aap",
-                    "Respectful, slow, warm", "ghar, ration, sabzi mandi"),
+                    "Respectful, slow, warm grandmother", "ghar, ration, sabzi mandi",
+                    pitch="-15Hz", register="plain"),
     "kisan": Persona("kisan", "Kisan", "👨‍🌾", 45, "Class 8", "Hindi", "M",
                      "hi-IN-MadhurNeural", "-10%", 1.15, "aap",
-                     "Practical, straightforward", "khet, mandi, fasal"),
+                     "Practical, straightforward", "khet, mandi, fasal",
+                     pitch="-5Hz", register="plain"),
     "pro": Persona("pro", "Working professional", "💼", 35, "Postgraduate", "English", "M",
                    "en-IN-PrabhatNeural", "+5%", 1.0, "you",
                    "Concise, no fluff", "office, EMI, salary account"),
     "aai": Persona("aai", "Amma / Aai", "👩", 60, "Class 7", "Marathi", "F",
                    "mr-IN-AarohiNeural", "-15%", 1.2, "tumhi",
-                   "Respectful, gentle", "ghar, bazaar"),
-    "genz": Persona("genz", "Gen Z", "😎", 19, "Class 12", "Hinglish", "F",
-                    "hi-IN-SwaraNeural", "+10%", 1.0, "tum",
-                    "Casual Gen Z bestie: short punchy lines, light slang like 'no cap', 'fr', "
-                    "'scene ye hai', 'chill', one emoji max per on_screen line; hype but never "
-                    "exaggerate facts",
-                    "Instagram reels, UPI, Zomato, exams, phone recharge", theme="genz"),
+                   "Respectful, gentle", "ghar, bazaar", pitch="-8Hz", register="plain"),
+    "genz": Persona("genz", "Gen Z", "😎", 19, "Class 12", "Hinglish", "M",
+                    "hi-IN-MadhurNeural", "+10%", 1.0, "tum", genz_tone("Hinglish"),
+                    "Instagram reels, UPI, Zomato, exams, phone recharge", theme="genz",
+                    pitch="+5Hz", register="casual"),
 }
 
 DEFAULT_A, DEFAULT_B = "kid", "dadi"
@@ -154,6 +203,7 @@ def derive(label: str, age: int, education: str, language: str, gender: str) -> 
         address=address_form(language, age),
         tone="Warm and clear" if age >= 18 else "Friendly elder sibling",
         examples="everyday life at home and in the market" if age >= 18 else "school and games",
+        pitch=voice_pitch(int(age), gender), register=register_for(int(age), education),
     )
 
 
@@ -176,8 +226,7 @@ PERSONA_LABELS = {
     "kid": {"hinglish": "Bachcha", "hi": "बच्चा", "en": "Child", "mr": "मूल", "kn": "ಮಗು"},
     "student": {"hinglish": "College student", "hi": "कॉलेज छात्र", "en": "College student",
                 "mr": "कॉलेज विद्यार्थी", "kn": "ಕಾಲೇಜು ವಿದ್ಯಾರ್ಥಿ"},
-    "dadi": {"hinglish": "Dadi / Dada", "hi": "दादी / दादा", "en": "Grandparent", "mr": "आजी / आजोबा",
-             "kn": "ಅಜ್ಜಿ / ಅಜ್ಜ"},
+    "dadi": {"hinglish": "Dadi", "hi": "दादी", "en": "Grandmother", "mr": "आजी", "kn": "ಅಜ್ಜಿ"},
     "kisan": {"hinglish": "Kisan", "hi": "किसान", "en": "Farmer", "mr": "शेतकरी", "kn": "ರೈತ"},
     "pro": {"hinglish": "Working professional", "hi": "नौकरीपेशा", "en": "Working professional",
             "mr": "नोकरदार", "kn": "ಉದ್ಯೋಗಿ"},
@@ -199,5 +248,6 @@ def localize(p: Persona, language: str, ui: str) -> Persona:
     if language == base.language:
         return replace(base, label=label)
     female, male = VOICES[language]
+    tone = genz_tone(language) if base.id == "genz" else base.tone
     return replace(base, label=label, language=language, voice=female if base.gender == "F" else male,
-                   address=address_form(language, base.age))
+                   address=address_form(language, base.age, informal=base.address == "tum"), tone=tone)

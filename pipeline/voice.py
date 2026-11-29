@@ -52,13 +52,13 @@ def duration(path: Path) -> float:
     return float(out.stdout.strip())
 
 
-async def _edge_all(texts: list[str], voice: str, rate: str, paths: list[Path]):
+async def _edge_all(texts: list[str], voice: str, rate: str, paths: list[Path], pitch: str = "+0Hz"):
     import edge_tts
 
     async def one(text, path):
         for attempt in range(2):
             try:
-                await edge_tts.Communicate(text, voice, rate=rate).save(str(path))
+                await edge_tts.Communicate(text, voice, rate=rate, pitch=pitch).save(str(path))
                 if path.exists() and path.stat().st_size > 0:
                     return
             except Exception as e:
@@ -81,7 +81,7 @@ def _piper_all(texts: list[str], paths: list[Path]):
 
 
 def synthesize(texts: list[str], voice: str, rate: str, out_dir: Path, backend: str = "edge",
-               language: str = "Hindi") -> tuple[list[Path], list[float]]:
+               language: str = "Hindi", pitch: str = "+0Hz") -> tuple[list[Path], list[float]]:
     """Returns (mp3 paths, durations in seconds)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = [out_dir / f"scene_{i}.mp3" for i in range(len(texts))]
@@ -90,7 +90,7 @@ def synthesize(texts: list[str], voice: str, rate: str, out_dir: Path, backend: 
         _piper_all(texts, paths)
     else:
         try:
-            asyncio.run(_edge_all(texts, resolve_voice(voice), rate, paths))
+            asyncio.run(_edge_all(texts, resolve_voice(voice), rate, paths, pitch))
         except Exception as e:
             log.warning("edge-tts failed (%s); trying piper", e)
             if not hindi_ok:

@@ -119,4 +119,4 @@ def test_localize_changes_language_voice_and_cache_key():
     kid_kn = localize(PRESETS["kid"], "Kannada", "kn")
     assert kid_kn.voice == "kn-IN-SapnaNeural" and kid_kn.label == "ಮಗು" and kid_kn.key() == "kid_kannada"
     dadi_hi = localize(PRESETS["dadi"], "Hindi", "en")
-    assert dadi_hi.key() == "dadi" and dadi_hi.label == "Grandparent" and dadi_hi.rate == "-20%"
+    assert dadi_hi.key() == "dadi" and dadi_hi.label == "Grandmother" and dadi_hi.rate == "-20%"
